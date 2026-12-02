@@ -143,6 +143,48 @@ describe('metalsmith-section-pages', () => {
     );
   });
 
+  it('names the record and the generated file when section() rejects a value', async () => {
+    await assert.rejects(
+      fixtureMetalsmith([
+        { id: 'fine', title: 'Fine' },
+        { id: 'broken', title: 'Broken', tag: 'h7' }
+      ])
+        .use(
+          sectionPages({
+            ...baseOptions,
+            page: (record, { section }) => ({
+              sections: [section('hero', { text: { titleTag: record.tag || 'h1' } })]
+            })
+          })
+        )
+        .process(),
+      (error) => {
+        assert.match(
+          error.message,
+          /^metalsmith-section-pages: page\(\) failed for record 1 \(classes\/broken\.md\): /
+        );
+        assert.match(error.message, /titleTag/);
+        assert.doesNotMatch(error.message, /metalsmith-section-pages: .*metalsmith-section-pages: /);
+        assert.ok(error.cause instanceof Error, 'the original error is kept as the cause');
+        return true;
+      }
+    );
+  });
+
+  it('names the record and the generated file when page() itself throws', async () => {
+    await assert.rejects(
+      fixtureMetalsmith([{ id: 'x', title: 'X' }])
+        .use(
+          sectionPages({
+            ...baseOptions,
+            page: (record) => record.missing.field
+          })
+        )
+        .process(),
+      /page\(\) failed for record 0 \(classes\/x\.md\): /
+    );
+  });
+
   it('validates hand-assembled sections against the manifests too', async () => {
     await assert.rejects(
       fixtureMetalsmith([{ id: 'x', title: 'X' }])

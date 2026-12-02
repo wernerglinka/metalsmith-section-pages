@@ -125,7 +125,18 @@ export default function sectionPages(options = {}) {
       }
       generated.add(filePath);
 
-      const page = await config.page(record, helpers);
+      // A throw inside page() (most often from helpers.section rejecting a
+      // value) knows the section but not which record or file it was building.
+      // That context is added here so the error names the data to fix.
+      let page;
+      try {
+        page = await config.page(record, helpers);
+      } catch (error) {
+        const detail = String(error?.message ?? error).replace(/^metalsmith-section-pages: /, '');
+        throw new Error(`metalsmith-section-pages: page() failed for record ${index} (${filePath}): ${detail}`, {
+          cause: error
+        });
+      }
       if (!page || typeof page !== 'object' || !Array.isArray(page.sections)) {
         throw new Error(
           `metalsmith-section-pages: page() must return an object with a sections array (record ${index}, ${filePath})`
