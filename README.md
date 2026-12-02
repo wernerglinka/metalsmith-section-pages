@@ -9,7 +9,7 @@
 
 > Generate structured-content pages composed of validated library sections from data records
 
-> **This plugin is a fully functional proof-of-concept.** However, it is not yet fully tested and may contain bugs. Use with caution.
+> **This plugin is pre-1.0.** The test suite covers the documented behavior, but the plugin has seen little use across real sites, and options may still change before 1.0.
 
 Turns data records (from a spreadsheet API, a headless CMS, a JSON
 file, anything that produces an array) into pages built from a
@@ -91,7 +91,7 @@ Metalsmith(import.meta.dirname)
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `source` | `string \| function` | `'records'` | Metadata key holding the records array, or an async function `(metalsmith) => records` |
-| `path` | `function` | (required) | `(record, index) => string`: repo-relative file path for the generated page |
+| `path` | `function` | (required) | `(record, index) => string`: file path for the generated page, relative to the Metalsmith source directory (a leading slash is stripped) |
 | `page` | `function` | (required) | `(record, helpers) => page object` with a `sections` array; may be async. `helpers` is `{ section }` |
 | `componentsPath` | `string` | `'lib/layouts/components'` | Directory holding `_partials/` and `sections/` with their manifest.json files |
 | `layout` | `string` | `'pages/sections.njk'` | Layout for generated pages; a page object may override it per page |
@@ -121,6 +121,26 @@ turned into a build failure with a specific message: a missing records
 array, an unknown section type (listing the known ones), an invalid
 property value (with its dotted path), duplicate record ids, a
 generated path colliding with a real source file.
+
+An error raised while a page is being built names the record by its
+index and the file it was generating, whichever way the section was
+made. From the section builder:
+
+```
+metalsmith-section-pages: page() failed for record 0 (classes/weaving.md): section("hero")
+  text.titleTag: "h7" is invalid. Must be one of: h1, h2, h3, h4, h5, h6
+```
+
+From the validation pass over a hand-assembled section:
+
+```
+metalsmith-section-pages:
+Section 0 (hero) in classes/weaving.md:
+  containerTag: "nav" is invalid. Must be one of: section, article, aside, div
+```
+
+Any other throw inside `page()` gets the same `page() failed for record N
+(file)` prefix, and the original error is available as `error.cause`.
 
 ## Writing a data provider
 

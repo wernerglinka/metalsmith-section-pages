@@ -1,4 +1,4 @@
-#  - Development Context
+# metalsmith-section-pages - Development Context
 
 This file gives Claude operational context for working in this plugin. Plugin
 behavior is documented in [README.md](README.md) and the architecture
@@ -6,7 +6,15 @@ rationale in [docs/THEORY.md](docs/THEORY.md) — don't duplicate them here.
 
 ## Project Overview
 
-Generate structured-content pages composed of validated library sections from data records
+Generates structured-content pages from data records. A site supplies a
+records array (a metadata key or an async function), a `path()` and a
+`page()` function; the plugin builds each page's sections with a
+manifest-driven `section(type, overrides)` helper and validates every
+section against the component library's own `manifest.json` files. Field
+resolution and validation are imported from
+`metalsmith-bundled-components` (`/schema` and `/validation`), so the
+plugin and the build apply the same rules. The plugin is async and
+returns a promise; it takes no `done` callback.
 
 ESM-only Metalsmith plugin, published directly from `src/` (no build step),
 targeting Node.js 22+. CommonJS consumers can still `require()` it via
@@ -52,7 +60,7 @@ packages:
 
 ```javascript
 // ❌                                    // ✅
-require('debug')('')           metalsmith.debug('')
+require('debug')('metalsmith-section-pages')  metalsmith.debug('metalsmith-section-pages')
 require('minimatch')(file, pattern)      metalsmith.match(pattern, file)
 process.env.NODE_ENV                     metalsmith.env('NODE_ENV')
 path.join(dir, file)                     metalsmith.path(file)
@@ -130,19 +138,31 @@ find. But default to reading.
 ```
 /
 ├── src/
-│   └── index.js              # Plugin entry — the canonical pattern
+│   ├── index.js              # Entry — options, record loop, error context
+│   ├── manifests.js          # Loads manifest.json files into a component map
+│   └── section-builder.js    # section(type, overrides): defaults, merge, validate
 ├── test/
-│   ├── index.test.js         # node:test against src/ directly
-│   └── fixtures/             # Sample files
+│   ├── index.test.js         # node:test against src/, real Metalsmith
+│   └── fixtures/site/        # A small component library and source tree
 ├── docs/
-│   └── THEORY.md             # Architecture + invariants (fill in the stubs)
+│   ├── THEORY.md             # Architecture + invariants
+│   └── data-provider-contract.md  # What an API feeding this plugin must deliver
 └── .github/
     ├── workflows/            # test.yml, test-matrix.yml, claude-code.yml
     └── dependabot.yml
 ```
 
-## Plugin features
-This plugin is scaffolded with:- **metadata-generation** — automatic metadata extraction and enrichment
+## Errors are part of the contract
+
+README has a section titled "Errors are the API". Every failure must name
+what to fix. A throw inside `page()` is wrapped in `src/index.js` with the
+record index and the generated file path, and the original error is kept as
+`cause`. When adding a failure mode, add a test that asserts the message.
+
+As of December 2026 `package.json` still lists metalsmith under
+`peerDependencies` as well as `devDependencies`; that is a known gap to
+close with the user's approval, not a pattern to copy.
+
 ## Tooling
 
 - **Biome** for lint + format (single tool, single config: `biome.json`)

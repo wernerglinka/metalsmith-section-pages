@@ -110,10 +110,10 @@ the component library's own manifests, so a payload that maps to an
 invalid section fails the build with a path-precise error such as:
 
 ```
-Section 1 (multi-media) in classes/weaving.md:
-  Invalid value for "text.titleTag": expected one of h1, h2, h3, h4, h5, h6
+metalsmith-section-pages: page() failed for record 0 (classes/weaving.md): section("multi-media")
+  text.titleTag: "h7" is invalid. Must be one of: h1, h2, h3, h4, h5, h6
 ```
 
-That error names the record's page, the section, and the exact
-property, which is usually enough to tell whether the payload or the
+That error names the record by its index, the record's page, the
+section, and the exact property, which is usually enough to tell whether the payload or the
 mapping is at fault.
